@@ -63,7 +63,7 @@ deletes the new folder: make it again with `--skip-tasks`, then run the steps by
 └── .claude/
     ├── settings.json        permissions and hooks
     ├── agents/              tester, code-reviewer, docs-writer (with a website)
-    ├── hooks/               lint_after_edit.py, protect.py (with protected_paths)
+    ├── hooks/               rm_guard.py, lint_after_edit.py, protect.py (with protected_paths)
     └── skills/              check, precommit, new-domain
 ```
 
@@ -75,7 +75,8 @@ deletes the new folder: make it again with `--skip-tasks`, then run the steps by
 | `precommit` | Personal data, user folders, secret files and root images in the changes |
 | `new-domain` | A business area with its `CLAUDE.md`, its five layers, a doc page, a spec to fill and its import contract |
 | Git hook | gitleaks, the precommit script and Ruff on every commit, with pre-commit's own Python (no uv needed) |
-| `.claude/settings.json` | Allow read-only git and the linters; ask for commits, pushes, deletions and edits of the guardrails; deny secrets and skipping the git hook |
+| `.claude/settings.json` | Allow read-only git and the linters; ask for commits, pushes, deletions and edits of the guardrails (`pyproject.toml` too); deny secrets and skipping the git hook; for both Bash and PowerShell |
+| `rm_guard.py` | Asks before any `rm`, except of Claude's own temporary files (`%TEMP%/claude/`) |
 | ADR-1 | The layout, and the planned shape: front end, ML with shared code, platform parts, infrastructure and CI, each added when a project needs it |
 | ADR-2 | The guardrails, mapped to the OWASP Top 10 for Agentic Applications |
 

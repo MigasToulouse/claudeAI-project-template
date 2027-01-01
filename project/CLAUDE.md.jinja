@@ -67,9 +67,12 @@ uv run mkdocs build --strict                 # the documentation website
 ## Guardrails (ADR-2)
 
 - Git checks every commit with `.pre-commit-config.yaml` (gitleaks, `precommit.py --staged`, Ruff). Never skip it
-  (`--no-verify`, `-n`, `SKIP=` and `core.hooksPath` are denied).
+  (`--no-verify`, `-n`, `SKIP=`, `core.hooksPath` and `pre-commit uninstall` are denied).
 - `.claude/settings.json` (shared) allows read-only git and the linters, asks for commits, pushes, deletions and
-  edits of the guardrails, and denies secrets. Approvals go there, reviewed, not in `settings.local.json`.
+  edits of the guardrails (`pyproject.toml` among them), and denies secrets, for both Bash and PowerShell. Approvals
+  go there, reviewed, not in `settings.local.json`. These rules match the command's text: a net, not a wall.
+- `.claude/hooks/rm_guard.py` asks before any `rm`, except of Claude's own temporary files (`%TEMP%/claude/`): put
+  throwaway files there and delete them when done.
 {%- if protected_paths.strip() %}
 - `.claude/hooks/protect.py` asks the owner before any change to {{ protected_paths }}.
 {%- endif %}

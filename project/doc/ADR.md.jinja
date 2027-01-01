@@ -59,14 +59,18 @@ never rewrite an accepted record.
     2. Only Claude hooks: they don't see the owner's own commits.
     3. Only written rules: nothing stops a mistake.
 - **Decision:** option 1: gitleaks, `precommit.py --staged` and Ruff in git; in Claude, permissions that allow
-  read-only commands, ask for commits, pushes and deletions and deny secrets{% if protected_paths.strip() %}, and a
-  hook that asks before changes to {{ protected_paths }}{% endif %}.
+  read-only commands, ask for commits, pushes, deletions and edits of the guardrails (`.claude/settings.json`,
+  `.claude/hooks/`, `.pre-commit-config.yaml`, `pyproject.toml`) and deny secrets, skipping the git hook, force
+  pushes and `reset --hard`, for both the Bash and the PowerShell tools; the hook `rm_guard.py`, which asks before
+  any `rm` except one of Claude's own temporary files (`%TEMP%/claude/`), as a hook's "allow" can't lift an ask
+  rule{% if protected_paths.strip() %}; and a hook that asks before changes to {{ protected_paths }}{% endif %}. The
+  hooks block when they can't run (fail closed). They read the command's text: a net for mistakes, not a wall.
 - **The OWASP risks:**
 
     | Risk | Covered by |
     |---|---|
     | ASI01 Agent Goal Hijack | Ask before commits, pushes and deletions |
-    | ASI02 Tool Misuse and Exploitation | Ask on `rm` and `git rm`; deny `reset --hard` and force pushes{% if protected_paths.strip() %}; `protect.py`{% endif %} |
+    | ASI02 Tool Misuse and Exploitation | Ask on `rm` (`rm_guard.py`) and `git rm`; deny `reset --hard` and force pushes{% if protected_paths.strip() %}; `protect.py`{% endif %} |
     | ASI03 Identity and Privilege Abuse | Deny reading keys and `.env`; gitleaks; no approvals in the local settings |
     | ASI04 Agentic Supply Chain Vulnerabilities | `uv.lock`; the git hook's tools at fixed versions; `pip-audit` |
     | ASI05 Unexpected Code Execution | [[Security tests; scripts start programs only from fixed lists]] |

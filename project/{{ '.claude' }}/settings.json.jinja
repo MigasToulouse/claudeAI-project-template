@@ -17,14 +17,26 @@
       "Bash(git commit*)",
       "Bash(git push*)",
       "Bash(git rm *)",
-      "Bash(rm *)",
       "PowerShell(Remove-Item*)",
+      "PowerShell(rm *)",
+      "PowerShell(del *)",
+      "PowerShell(ri *)",
+      "PowerShell(rd *)",
+      "PowerShell(rmdir *)",
+      "PowerShell(erase *)",
       "Bash(git reset*)",
       "Bash(git checkout -- *)",
       "Bash(git clean*)",
+      "PowerShell(git commit*)",
+      "PowerShell(git push*)",
+      "PowerShell(git rm *)",
+      "PowerShell(git reset*)",
+      "PowerShell(git checkout -- *)",
+      "PowerShell(git clean*)",
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/hooks/**)",
-      "Edit(./.pre-commit-config.yaml)"
+      "Edit(./.pre-commit-config.yaml)",
+      "Edit(./pyproject.toml)"
     ],
     "deny": [
       "Read(./.env)",
@@ -39,23 +51,42 @@
       "Bash(git commit -n*)",
       "Bash(git commit * -n*)",
       "Bash(*core.hooksPath*)",
-      "Bash(SKIP=*)",
+      "Bash(*hookspath*)",
+      "Bash(*HOOKSPATH*)",
+      "Bash(*--no-veri*)",
+      "Bash(*SKIP=*)",
+      "Bash(*pre-commit uninstall*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
-      "Bash(git reset --hard*)"
+      "Bash(git reset --hard*)",
+      "PowerShell(* --no-verify*)",
+      "PowerShell(*--no-veri*)",
+      "PowerShell(git commit -n*)",
+      "PowerShell(git commit * -n*)",
+      "PowerShell(*core.hooksPath*)",
+      "PowerShell(*hookspath*)",
+      "PowerShell(*HOOKSPATH*)",
+      "PowerShell(*SKIP=*)",
+      "PowerShell(*env:SKIP*)",
+      "PowerShell(*pre-commit uninstall*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git reset --hard*)"
     ]
   },
   "hooks": {
-{%- set pre = protected_paths.strip() %}
-{%- if pre %}
     "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{"type": "command", "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/rm_guard.py\" || { echo \"rm_guard could not run, so the action is blocked\" >&2; exit 2; }"}]
+      }{% if protected_paths.strip() %},
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
         "hooks": [{"type": "command", "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect.py\" || { echo \"protect could not run, so the action is blocked\" >&2; exit 2; }"}]
-      }
+      }{% endif %}
     ],
-{%- endif %}
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
