@@ -45,7 +45,7 @@ uv run mkdocs build --strict                 # the documentation website
 
 - `doc/ADR.md` holds the owner's design decisions. Read it before changing a design and don't go against an accepted
   one: say so and ask. A new decision of the owner gets a record (Accepted, with the date); a recommendation not
-  decided yet is Proposed.
+  decided yet is Proposed. No ADR overrides a security standard: only the owner can set one aside (ADR-4).
 - A feature that changes behaviour starts with a spec in `doc/specs/` (copy `template.md`), approved by the owner
   before any code. Fixes and wording don't need one.
 - **Procedures are scripts:** anything done the same way more than once becomes a skill in `.claude/skills/<name>/`:

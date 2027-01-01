@@ -79,6 +79,7 @@ deletes the new folder: make it again with `--skip-tasks`, then run the steps by
 | `rm_guard.py` | Asks before any `rm`, except of Claude's own temporary files (`%TEMP%/claude/`) |
 | ADR-1 | The layout, and the planned shape: front end, ML with shared code, platform parts, infrastructure and CI, each added when a project needs it |
 | ADR-2 | The guardrails, mapped to the OWASP Top 10 for Agentic Applications |
+| ADR-4 | Security standards come before the ADRs; only the owner sets one aside |
 
 `extras/new-skill/` isn't copied: it's the skeleton of a skill (`SKILL.md` and a script) to copy by hand into
 `.claude/skills/<name>/` whenever a procedure repeats.
