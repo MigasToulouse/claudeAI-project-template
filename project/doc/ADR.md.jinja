@@ -107,5 +107,7 @@ never rewrite an accepted record.
     2. The ADRs come first, as the owner's decisions.
 - **Decision:** option 1.
 - **Consequences:** an ADR, a spec or a skill never overrides a security standard. When a change would, the agent
-  names the standard and asks the owner; when the owner sets one aside, the ADR concerned records it, with the date
-  and the reason. Where a standard leaves a choice open, it is resolved on the safe side: block and ask.
+  names the standard and asks the owner; when the owner sets one aside, a new ADR records it (the standard, the date
+  and the reason), and the status of the one concerned says which part it replaces. Where a standard leaves a choice
+  open, it is resolved on the safe side: block and ask. The cost: the agent asks the owner more often, and the guards
+  stop more harmless commands.
