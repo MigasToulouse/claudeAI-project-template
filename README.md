@@ -28,6 +28,7 @@ default) and writes the files. Placeholders:
 | `lint_commands` | Ruff and Vulture with `uv run --group lint` | `CLAUDE.md` and `check` (separated by commas) |
 | `config_file` | `config.json` | The single file of settings |
 | `website` | yes | Adds the `docs-writer` agent and the website build |
+| `protected_paths` | (none) | Folders Claude may only change with your approval (comma-separated text in their paths): adds the `protect.py` hook |
 | `docs_build` | `uv run --group docs mkdocs build --strict` | Only with a website |
 
 ## What it makes
@@ -35,7 +36,7 @@ default) and writes the files. Placeholders:
 | File | What it is |
 |---|---|
 | `CLAUDE.md` | Instructions loaded in every turn: keep it short (about 8,000 characters), rules and pointers only |
-| `<docs>/ADR.md` | Architecture Decision Records in the MADR format: one decision, its options and consequences |
+| `<docs>/ADR.md` | Architecture Decision Records in the MADR format, with ADR-2, the guardrails, mapped to the OWASP Agentic risks |
 | `<docs>/ToDo.md` | Planned work: features, changes, setup |
 | `<docs>/specs/template.md` | The spec of a feature before it's built: copy it once per feature |
 | `<docs>/code-guide.md` | The detail of the code, module by module, that `CLAUDE.md` points to |
@@ -44,6 +45,9 @@ default) and writes the files. Placeholders:
 | `.claude/agents/` | `tester`, `code-reviewer` and, with a website, `docs-writer`, each with its model, effort and local memory |
 | `.claude/skills/check/` | Tests in parallel parts, then the linters, in one short summary |
 | `.claude/skills/precommit/` | Personal data, user folders, secret files and root images in the changes, before a commit |
+| `.pre-commit-config.yaml` | The checks git runs before every commit: gitleaks, the precommit script, the linters |
+| `.claude/settings.json` | Shared permissions (allow read-only, ask for commits, pushes and deletions, deny secrets) and the hooks |
+| `.claude/hooks/` | `protect.py` (with `protected_paths`) and `lint_after_edit.py` (with Ruff among the linters) |
 | `.copier-answers.yml` | The answers, for `copier update` |
 
 `extras/new-skill/` isn't copied: it's the skeleton of a skill (`SKILL.md` and a script) to copy by hand into

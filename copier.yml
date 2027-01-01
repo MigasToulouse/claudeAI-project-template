@@ -42,3 +42,7 @@ docs_build:
   default: uv run --group docs mkdocs build --strict
   when: "{{ website }}"
   help: Command that builds the website, failing on any warning
+protected_paths:
+  type: str
+  default: ""
+  help: Folders Claude may only change with your approval, as text in their paths, separated by commas (e.g. data/, _private). Empty = none

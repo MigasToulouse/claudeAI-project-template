@@ -1,0 +1,67 @@
+"""Claude Code hook (PreToolUse): the owner approves every change to the protected folders, which git doesn't hold
+or nothing can rebuild (the guardrails ADR). Reading stays free: the Read tool and read-only commands.
+
+Reads the hook's JSON on stdin; prints a decision only when it stops something.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+
+PROTECTED = {{ protected_paths.split(",") | map("trim") | reject("equalto", "") | list | tojson }}
+EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+SHELL_TOOLS = {"Bash", "PowerShell"}
+# read-only commands, alone or piped into each other, after an optional "cd <folder> &&"
+READ_ONLY = re.compile(r"^\s*(ls|dir|cat|head|tail|grep|rg|find|wc|sort|stat|file|git (status|diff|log|show)"
+                       r"|Get-ChildItem|Get-Content|Select-String|Test-Path|Select-Object)\b")
+CD = re.compile(r"^\s*cd\s+[^;&|]+&&")
+# what makes a command more than reading: more commands, writing a file, running one inside, or options that
+# delete, write or run (find -exec/-execdir/-ok/-delete/-fprint/-fls, sort -o, rg --pre, --output)
+UNSAFE = re.compile(r"[;&>`\n()]|\$\(|<\(|\s-(exec|execdir|ok|okdir|delete|fprint\w*|fls|o)\b|\s--(pre|output)\b")
+# the text of a heredoc with a quoted end word that only writes a file is data, not commands
+FILE_HEREDOC = re.compile(r"(\bcat\s*>>?\s*\S+\s*<<-?\s*(['\"])(\w+)\2)\n(?:.*?\n)??\3[ \t]*(?=\n|$)", re.S)
+
+
+def read_only(command: str) -> bool:
+    cd = CD.match(command)
+    if cd and re.search(r"[`()\n]", cd.group()):          # a command run inside the cd
+        return False
+    rest = CD.sub("", command, count=1)
+    return not UNSAFE.search(rest.strip()) and all(READ_ONLY.match(part) for part in rest.split("|"))
+
+
+def protected(text: str) -> str | None:
+    text = text.replace("\\", "/")
+    return next((folder for folder in PROTECTED if folder in text), None)
+
+
+def decide(event: dict) -> dict | None:
+    tool, data = event.get("tool_name", ""), event.get("tool_input") or {}
+    if tool in EDIT_TOOLS:
+        folder = protected(data.get("file_path") or data.get("notebook_path") or "")
+    elif tool in SHELL_TOOLS:
+        command = FILE_HEREDOC.sub(r"\1", data.get("command", ""))
+        folder = None if read_only(command) else protected(command)
+    else:
+        folder = None
+    if not folder:
+        return None
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
+                                   "permissionDecisionReason": f"This changes the protected folder {folder}: approve "
+                                                               "only if the owner asked for this change."}}
+
+
+def main() -> int:
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return 0
+    result = decide(event)
+    if result:
+        print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

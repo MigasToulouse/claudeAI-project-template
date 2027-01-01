@@ -2,7 +2,8 @@
 (git's email, its two halves, the user's folder name, any user's folder written in full), no secret or local files,
 and no images in the project root.
 
-    uv run python .claude/skills/precommit/precommit.py      # exit 1 if something is wrong
+    uv run python .claude/skills/precommit/precommit.py              # exit 1 if something is wrong
+    uv run python .claude/skills/precommit/precommit.py --staged     # only what's staged (the git hook)
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ ROOT_IMAGES = re.compile(r"^[^/]+\.(png|jpe?g)$", re.I)
 USER_PATH = re.compile(r"(?i)(\b[a-z]:(\\{1,4}|/)users(\\{1,4}|/)|(^|[\s'\"(=])/(home|users)/)(?!\[)[a-z0-9._-]{2,}")
 # git's empty tree: what a repository with no commits yet is compared with
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+STAGED = "--staged" in sys.argv[1:]     # only the staged changes: new files are in them, nothing is untracked
 
 
 def git(*args: str) -> str:
@@ -28,6 +30,10 @@ def git(*args: str) -> str:
 def base() -> str:
     """HEAD, or the empty tree before the first commit (so the first commit is checked too)."""
     return "HEAD" if git("rev-parse", "--verify", "-q", "HEAD").strip() else EMPTY_TREE
+
+
+def staged() -> list[str]:
+    return ["--cached"] if STAGED else []
 
 
 def names(output: str) -> list[str]:
@@ -42,7 +48,7 @@ def private_words() -> list[str]:
 
 
 def added_lines(untracked: list[str]) -> list[str]:
-    lines = [line[1:] for line in git("diff", base(), "--no-color", "-U0").splitlines()
+    lines = [line[1:] for line in git("diff", *staged(), base(), "--no-color", "-U0").splitlines()
              if line.startswith("+") and not line.startswith("+++")]
     for path in untracked:
         try:
@@ -55,8 +61,8 @@ def added_lines(untracked: list[str]) -> list[str]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    untracked = names(git("ls-files", "-z", "--others", "--exclude-standard"))
-    files = names(git("diff", base(), "--name-only", "-z")) + untracked
+    untracked = [] if STAGED else names(git("ls-files", "-z", "--others", "--exclude-standard"))
+    files = names(git("diff", *staged(), base(), "--name-only", "-z")) + untracked
     if not files:
         print("Nothing to commit.")
         return 0

@@ -24,3 +24,36 @@ never rewrite an accepted record.
     2. [[Another option, and why not, in a few words.]]
 - **Decision:** option 1.
 - **Consequences:** [[What gets easier, what gets harder, what it rules out.]]
+
+## ADR-2. Guardrails are enforced by hooks, in two layers
+
+- **Status:** Proposed, [[DATE]].
+- **Context:** written rules for AI agents are followed by trust. There's no shared standard for the hooks of AI
+  coding tools; the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/)
+  lists the risks, around **least agency** (an agent gets only the autonomy each task needs), and the
+  [pre-commit](https://pre-commit.com) framework is the usual way to check every commit.
+- **Options considered:**
+    1. Two layers: git's (pre-commit: every commit, made by anyone) and Claude's (`.claude/settings.json`:
+       permissions and hooks, for what Claude does before anything is committed).
+    2. Only Claude hooks: they don't see the owner's own commits.
+    3. Only written rules: nothing stops a mistake.
+- **Decision:** option 1: gitleaks, `precommit.py --staged` and the linters in git; in Claude, permissions that allow
+  read-only commands, ask for commits, pushes and deletions and deny secrets{% if protected_paths.strip() %}, and a
+  hook that asks before changes to {{ protected_paths }}{% endif %}.
+- **The OWASP risks:**
+
+    | Risk | Covered by |
+    |---|---|
+    | ASI01 Agent Goal Hijack | Ask before commits, pushes and deletions |
+    | ASI02 Tool Misuse and Exploitation | Ask on `rm` and `git rm`; deny `reset --hard` and force pushes{% if protected_paths.strip() %}; `protect.py`{% endif %} |
+    | ASI03 Identity and Privilege Abuse | Deny reading keys and `.env`; gitleaks; no approvals in the local settings |
+    | ASI04 Agentic Supply Chain Vulnerabilities | [[Locked dependency versions; hooks at fixed versions; audits]] |
+    | ASI05 Unexpected Code Execution | [[Security tests; scripts start programs only from fixed lists]] |
+    | ASI06 Memory & Context Poisoning | Agents' memory is local and holds no instructions from outside |
+    | ASI07 Insecure Inter-Agent Communication | [[Agents only report to the main session, which checks them]] |
+    | ASI08 Cascading Failures | The code reviewer before every commit; full checks with the owner's yes |
+    | ASI09 Human-Agent Trust Exploitation | Reports say what failed or was skipped; the owner approves specs and pushes |
+    | ASI10 Rogue Agents | Each agent has only the tools it needs (the reviewer can't edit) |
+
+- **Consequences:** the rules are checked, not just trusted, also on the owner's commits. Claude is asked more often.
+  The hook needs `uvx pre-commit install` once per clone, and `uv` in the system.

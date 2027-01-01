@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(uv run python .claude/skills/*)",
+      "Bash(uvx pre-commit run*)"
+    ],
+    "ask": [
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "Bash(git rm *)",
+      "Bash(rm *)",
+      "PowerShell(Remove-Item*)",
+      "Bash(git reset*)",
+      "Bash(git checkout -- *)",
+      "Bash(git clean*)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/hooks/**)",
+      "Edit(./.pre-commit-config.yaml)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.pfx)",
+      "Read(**/credentials*.json)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Bash(* --no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(*core.hooksPath*)",
+      "Bash(SKIP=*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git reset --hard*)"
+    ]
+  },
+  "hooks": {
+{%- set pre = protected_paths.strip() %}
+{%- set post = 'ruff' in lint_commands %}
+{%- if pre %}
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [{"type": "command", "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect.py\" || { echo \"protect could not run, so the action is blocked\" >&2; exit 2; }"}]
+      }
+    ]{% if post %},{% endif %}
+{%- endif %}
+{%- if post %}
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{"type": "command", "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_after_edit.py\" || { echo \"lint_after_edit could not run\" >&2; exit 2; }"}]
+      }
+    ]
+{%- endif %}
+  }
+}

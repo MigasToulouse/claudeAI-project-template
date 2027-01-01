@@ -63,6 +63,19 @@ Keep the documents in step with the code.
 - The full checks, commits and pushes only with the owner's yes. Ask when a feature is redefined or finished, and
   before a commit and push.
 
+## Guardrails (ADR-2)
+
+- Git checks every commit with `.pre-commit-config.yaml` (gitleaks, `precommit.py --staged`, the linters); install it
+  once per clone with `uvx pre-commit install`. Never skip it (`--no-verify` is denied).
+- `.claude/settings.json` (shared) allows the read-only and the skills' commands, asks for commits, pushes and
+  deletions, and denies secrets. Approvals go there, reviewed, not in `settings.local.json`.
+{%- if protected_paths.strip() %}
+- `.claude/hooks/protect.py` asks the owner before any change to {{ protected_paths }}.
+{%- endif %}
+{%- if 'ruff' in lint_commands %}
+- `.claude/hooks/lint_after_edit.py` shows Ruff's findings after a Python edit: fix them.
+{%- endif %}
+
 ## Models
 
 | Work | Model, effort |
