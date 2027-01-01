@@ -1,0 +1,18 @@
+# The back end (ADR-1): the web service, API-first. Its own dependencies go here; the tools are in the workspace's
+# pyproject.toml
+[project]
+name = "{{ project }}"
+version = "0.1.0"
+description = "{{ one_line }}"
+requires-python = ">={{ python_min }}"
+dependencies = []                # the stack is chosen later (ADR-3)
+
+[project.scripts]
+{{ project }} = "{{ package }}.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "{{ package }}"

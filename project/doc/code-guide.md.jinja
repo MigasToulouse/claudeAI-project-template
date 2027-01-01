@@ -1,0 +1,58 @@
+# Code guide
+
+The detail of how {{ project }} is built and the conventions it relies on, layer by layer, for programmers and AI
+agents. `CLAUDE.md` and `backend/CLAUDE.md` hold the rules and point here: read the section of what you're about to
+change. The decisions behind it are in the [ADRs](ADR.md).
+
+## The workspace
+
+The project is a uv workspace (ADR-1): `pyproject.toml` at the top holds the components (`backend/` for now), the
+checking tools in dependency groups and their settings, and one `uv.lock` for everything. `uv sync` installs it all
+into `.venv`; the back end is installed in editable mode, so the tests import it as users would.
+
+| Group | Tools |
+|---|---|
+| `lint` | Ruff (with the security rules `S`), Vulture, import-linter, pre-commit |
+| `types` | Pyright, basic level |
+| `test` | pytest, pytest-cov |
+| `audit` | pip-audit |
+{%- if website %}
+| `docs` | MkDocs Material |
+{%- endif %}
+
+A new component (`frontend/`, `ml/`, `shared/`) is a member in `[tool.uv.workspace]`, and its Python folders go in
+the tools' settings: Ruff's `include` and `src`, Vulture's `paths`, pytest's `testpaths`, coverage's `source`
+and Pyright's `include` in `pyproject.toml`; `CHECKED` in `.claude/hooks/lint_after_edit.py`; `TESTS` and
+`PARTS` in `.claude/skills/check/check.py`.
+
+## Checks
+
+- **While working:** the `check` skill: the four types of test in parallel, then Ruff, Vulture, the layers and
+  Pyright.
+- **On every commit:** the git hook (`.pre-commit-config.yaml`): gitleaks, `precommit.py --staged` and Ruff, with
+  pre-commit's own Python (the Ruff range is the lint group's; `backend/tests/unit/test_tooling.py` checks it).
+- **Now and then:** `uv run pip-audit`.
+
+## The back end
+
+- **Entry points:** `uv run {{ project }}` (or `python -m {{ package }}`) runs `cli.main`; the web app comes in
+  `api/` with the framework (ADR-3).
+- **Settings:** `core/settings.py` is the only reader of `config.json` (fixed values, read as package data) and of
+  the environment (`env(name, default)`; a missing one raises `SettingMissing`, naming it).
+- **Errors:** every error the user may see is an `AppError` (`core/errors.py`).
+- **Logs:** `core.log.get(__name__)`: one JSON object per line on stderr, at the level of `config.json`.
+- **Layers:** `core <- platform <- domains <- api, cli`, checked by import-linter (`[tool.importlinter]` in
+  `pyproject.toml`).
+- **Domains:** made with the `new-domain` skill, which adds the import-linter contract of their inner layers
+  (`models <- repository <- service <- schemas <- routes`). One page each in `domains/`.
+
+## Tests
+
+- In `backend/tests/`: `unit/`, `integration/`, `errorhandling/`, `security/`; a domain's under
+  `<type>/<domain>/`. `--import-mode=importlib` lets test files share a name in different folders.
+- Fixtures in `backend/tests/conftest.py`. [[The fakes of the internet, the model provider, the database and the
+  identity provider, as they're added.]]
+
+## Running and trying by hand
+
+[[How to run the service locally, and where to try things without touching real data.]]

@@ -7,7 +7,11 @@
       "Bash(git log*)",
       "Bash(git show*)",
       "Bash(uv run python .claude/skills/*)",
-      "Bash(uvx pre-commit run*)"
+      "Bash(uv run pre-commit run*)",
+      "Bash(uv run --quiet ruff check*)",
+      "Bash(uv run --quiet lint-imports*)",
+      "Bash(uv run --quiet pyright*)",
+      "Bash(uv run --quiet vulture*)"
     ],
     "ask": [
       "Bash(git commit*)",
@@ -44,22 +48,19 @@
   },
   "hooks": {
 {%- set pre = protected_paths.strip() %}
-{%- set post = 'ruff' in lint_commands %}
 {%- if pre %}
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
         "hooks": [{"type": "command", "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect.py\" || { echo \"protect could not run, so the action is blocked\" >&2; exit 2; }"}]
       }
-    ]{% if post %},{% endif %}
+    ],
 {%- endif %}
-{%- if post %}
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [{"type": "command", "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_after_edit.py\" || { echo \"lint_after_edit could not run\" >&2; exit 2; }"}]
       }
     ]
-{%- endif %}
   }
 }

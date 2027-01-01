@@ -1,0 +1,91 @@
+# Architecture Decision Records (ADR)
+
+The design decisions of {{ project }} and why they were made, so that nobody (a person or an AI agent) undoes them
+without knowing. Read this before changing a design.
+
+The records follow the [MADR](https://adr.github.io/madr/) format, short:
+
+- **Status:** Proposed (recommended, waiting for the owner: don't build against it), Accepted (decided by the owner:
+  follow it) or Replaced by ADR-n (a later record changed it; it stays as history). With the date.
+- **Context:** the situation and the problem.
+- **Options considered:** the choices there were; the chosen one first.
+- **Decision:** what was chosen.
+- **Consequences:** what follows, good and bad, and what it rules out.
+
+A new record gets the next number at the end. To change one, add a new record and mark the old one as replaced:
+never rewrite an accepted record.
+
+## ADR-1. Components at the top, domains inside the back end, one-way layers
+
+- **Status:** Accepted, [[DATE]] (made from the project template).
+- **Context:** a cloud web service built with AI assistance grows by components (a back end, later a front end,
+  ML, infrastructure) and by business areas. Claude works best where each folder has one purpose, a short
+  `CLAUDE.md` of its own, and a pattern to copy; and the expensive things to change later are the top-level layout
+  and the import rules.
+- **Options considered:**
+    1. A uv workspace: one folder per component at the top (`backend/` now), the src layout inside each, and the
+       back end split into domains (business areas) over shared layers, with the imports checked.
+    2. One package split by technical layer (`routes/`, `services/`, `models/`): a change to one business area
+       touches every folder.
+    3. Everything decided now, with stubs for every component: folders with nothing to copy invite invented code,
+       and parts nobody uses go stale.
+- **Decision:** option 1, starting small:
+    - `backend/src/<package>/`: `core <- platform <- domains <- api, cli`; inside a domain,
+      `models <- repository <- service <- schemas <- routes`. import-linter checks both (`check`).
+    - API-first: every domain's work is reachable through the API, whatever the client.
+    - The tools (Ruff, Vulture, import-linter, Pyright, pytest, pip-audit) are in the workspace, installed when the
+      project is made.
+- **The planned shape**, each added when a real need comes, with real code, and recorded in its own ADR:
+    - `frontend/`: a web client with its own stack, tools and `CLAUDE.md`.
+    - `ml/` (training, evaluation, export, notebooks with outputs stripped, data and models outside git) and
+      `shared/` (the preprocessing used by both training and the back end), as workspace members.
+    - `platform/db/` with `migrations/`, `platform/auth/`, `platform/ai/` with `evals/`, `platform/storage/`,
+      `platform/ml/`.
+    - `infra/` (provider-neutral: the service is a container) and `.github/workflows/` (CI on each push, deploys
+      only by hand with an approval), with a `Dockerfile` and `compose.yaml`.
+- **Consequences:** one more level of folders; the Python tools run from the workspace root. Each component's and
+  each domain's rules cost tokens only when Claude works there. A new component is a new folder, nothing moves; the tools' settings list it (code guide, *The workspace*).
+
+## ADR-2. Guardrails are enforced by hooks, in two layers
+
+- **Status:** Accepted, [[DATE]] (made from the project template).
+- **Context:** written rules for AI agents are followed by trust. There's no shared standard for the hooks of AI
+  coding tools; the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/)
+  lists the risks, around **least agency** (an agent gets only the autonomy each task needs), and the
+  [pre-commit](https://pre-commit.com) framework is the usual way to check every commit.
+- **Options considered:**
+    1. Two layers: git's (pre-commit: every commit, made by anyone) and Claude's (`.claude/settings.json`:
+       permissions and hooks, for what Claude does before anything is committed).
+    2. Only Claude hooks: they don't see the owner's own commits.
+    3. Only written rules: nothing stops a mistake.
+- **Decision:** option 1: gitleaks, `precommit.py --staged` and Ruff in git; in Claude, permissions that allow
+  read-only commands, ask for commits, pushes and deletions and deny secrets{% if protected_paths.strip() %}, and a
+  hook that asks before changes to {{ protected_paths }}{% endif %}.
+- **The OWASP risks:**
+
+    | Risk | Covered by |
+    |---|---|
+    | ASI01 Agent Goal Hijack | Ask before commits, pushes and deletions |
+    | ASI02 Tool Misuse and Exploitation | Ask on `rm` and `git rm`; deny `reset --hard` and force pushes{% if protected_paths.strip() %}; `protect.py`{% endif %} |
+    | ASI03 Identity and Privilege Abuse | Deny reading keys and `.env`; gitleaks; no approvals in the local settings |
+    | ASI04 Agentic Supply Chain Vulnerabilities | `uv.lock`; the git hook's tools at fixed versions; `pip-audit` |
+    | ASI05 Unexpected Code Execution | [[Security tests; scripts start programs only from fixed lists]] |
+    | ASI06 Memory & Context Poisoning | Agents' memory is local and holds no instructions from outside |
+    | ASI07 Insecure Inter-Agent Communication | [[Agents only report to the main session, which checks them]] |
+    | ASI08 Cascading Failures | The code reviewer before every commit; full checks with the owner's yes |
+    | ASI09 Human-Agent Trust Exploitation | Reports say what failed or was skipped; the owner approves specs and pushes |
+    | ASI10 Rogue Agents | Each agent has only the tools it needs (the reviewer can't edit) |
+
+- **Consequences:** the rules are checked, not just trusted, also on the owner's commits. Claude is asked more often.
+  The hook is installed when the project is made (`uv run pre-commit install`, pointing at `.venv`); again
+  after a new clone.
+
+## ADR-3. The stack of the back end
+
+- **Status:** Proposed, [[DATE]]: chosen with the first feature that needs it.
+- **Context:** the template leaves the web framework, the database, the migrations tool and the model SDK open.
+- **Options considered:**
+    1. [[For example: FastAPI, PostgreSQL with SQLAlchemy and Alembic, the Anthropic SDK.]]
+    2. [[Another option, and why not.]]
+- **Decision:** [[Pending.]]
+- **Consequences:** [[The platform subpackages it adds, and the skills that come with it (new-migration, evals).]]

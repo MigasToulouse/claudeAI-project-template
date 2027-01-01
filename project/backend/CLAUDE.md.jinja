@@ -1,0 +1,39 @@
+# The back end
+
+The web service, package `{{ package }}` in `src/{{ package }}/` (src layout: the tests run against the installed
+package). The detail, layer by layer: `doc/code-guide.md`.
+
+## Layers (ADR-1)
+
+`core <- platform <- domains <- api, cli`: each imports only the layers below it. `lint-imports` (in `check`)
+fails on an import the wrong way.
+
+| Layer | What goes there |
+|---|---|
+| `core/` | Settings (`settings.py`, the only reader of `config.json` and the environment), errors, logs. Standard library only |
+| `platform/` | Connections every domain shares: `db/`, `auth/` (the identity provider's tokens), `ai/` (the only caller of the model), `storage/`. Added with the stack (ADR-3) |
+| `domains/<name>/` | A business area, made by the `new-domain` skill: `models <- repository <- service <- schemas <- routes`, and its own `CLAUDE.md` |
+| `api/` | The web app, built from the domains' routes |
+| `cli.py` | Admin jobs; reads the arguments and calls one job |
+
+- A domain uses another only through that domain's `__init__.py`.
+- Only `platform/ai/` imports the model provider's SDK; only `platform/db/` the database driver.
+- Every model answer is checked (format, personal data) before it's used, and every input from users before it
+  reaches the model (OWASP Top 10 for LLM applications).
+
+## Code
+
+- Type hints in every function except the tests, with `from __future__ import annotations` (not in `__main__.py`).
+- Ruff (with the security rules `S`), Vulture, import-linter and Pyright (basic) must pass: the `check` skill.
+- An exception caught without a reason is logged (`core.log.get(__name__)`); the user sees `AppError` messages only.
+
+## Tests
+
+- In `tests/`, four types: `unit/`, `integration/` (a whole flow, through the API or the command line),
+  `errorhandling/` (wrong input, missing settings, the network down) and `security/` (access control, injection,
+  secrets). A domain's tests go in `tests/<type>/<domain>/`.
+- Every test starts with a docstring whose first line is its case: the input and what's expected.
+- Tests with every new feature; with every bug fixed, one that fails without the fix. A problem found and not fixed
+  is `xfail(strict=True, reason="Finding: ...")`.
+- Tests replicate real cases and never force a line: a line no real case reaches is dead code.
+- Never the real internet, the users' data, the model provider or other programs: fake them in `conftest.py`.

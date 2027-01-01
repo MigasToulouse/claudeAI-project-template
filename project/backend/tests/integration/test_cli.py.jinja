@@ -1,0 +1,19 @@
+"""The command line, run as the admin runs it."""
+import subprocess
+import sys
+
+from {{ package }} import __version__
+from {{ package }}.cli import main
+
+
+def test_the_version_is_the_installed_one():
+    """python -m {{ package }} --version: the name and the version of the installed package."""
+    result = subprocess.run([sys.executable, "-m", "{{ package }}", "--version"],
+                            capture_output=True, text=True)
+    assert result.returncode == 0 and result.stdout.strip() == f"{{ project }} {__version__}"
+
+
+def test_without_arguments_it_shows_the_help(capsys):
+    """No arguments: the help, and exit code 0."""
+    assert main([]) == 0
+    assert "usage: {{ project }}" in capsys.readouterr().out

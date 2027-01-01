@@ -1,0 +1,14 @@
+"""Settings that aren't there."""
+import pytest
+
+from {{ package }}.core import settings
+from {{ package }}.core.errors import AppError, SettingMissing
+
+
+def test_a_missing_environment_variable_names_itself(monkeypatch):
+    """A variable the app needs, not set and without a default: SettingMissing, an AppError naming it."""
+    monkeypatch.delenv("APP_TEST_MISSING", raising=False)
+    with pytest.raises(SettingMissing) as error:
+        settings.env("APP_TEST_MISSING")
+    assert isinstance(error.value, AppError) and error.value.name == "APP_TEST_MISSING"
+    assert "APP_TEST_MISSING" in str(error.value)

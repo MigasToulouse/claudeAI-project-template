@@ -1,80 +1,117 @@
-# Templates
+# Project template
 
-Generic starting points for a software project worked on with AI agents, as a [Copier](https://copier.readthedocs.io)
-template. Nothing in them is specific to any project.
+The starting point for a cloud web service, API-first, built with AI agents (Claude Code), as a
+[Copier](https://copier.readthedocs.io) template. It makes the layout, the checking tools, the guardrails and the
+rules; the stack (web framework, database, model SDK) is left for each project to choose (ADR-3 of the project).
+Nothing in it is specific to any project.
 
 ## Make a new project
 
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
+
 ```bash
-uvx copier copy gh:MigasToulouse/claudeAI-project-template ../new_project                  # the latest version tag
-uvx copier copy --vcs-ref main gh:MigasToulouse/claudeAI-project-template ../new_project   # the newest commit
+uvx copier copy --trust gh:MigasToulouse/claudeAI-project-template ../new_project                  # the latest version tag
+uvx copier copy --trust --vcs-ref main gh:MigasToulouse/claudeAI-project-template ../new_project   # the newest commit
 ```
 
-`uvx` runs Copier without installing it anywhere. The repository is private: git on that computer has to be signed in to
-GitHub. It asks the questions of `copier.yml` (Enter takes the
-default) and writes the files. Placeholders:
+`uvx` runs Copier without installing it anywhere. The repository is private: git on that computer has to be signed in
+to GitHub. It asks the questions of `copier.yml` (Enter takes the default), writes the files, then runs the setup
+steps, which is what `--trust` allows:
+
+1. `git init` (in a folder that's already a repository nothing changes; inside another repository's folder it
+   makes a repository of its own);
+2. `uv sync`: the back end and every checking tool into `.venv`, and `uv.lock`;
+3. `uv run pre-commit install`: the checks git runs on every commit;
+4. the `check` skill: the tests and the linters, which must all pass.
+
+Without `--trust`, Copier refuses to run the steps; `--skip-tasks` writes the files only. If a step fails, Copier
+deletes the new folder: make it again with `--skip-tasks`, then run the steps by hand to see why. Placeholders:
 
 - `{{ name }}`: filled by Copier from the answers.
 - `[[...]]`: left for you to write by hand (a decision's context, a rule of the project, a term of the glossary).
 
 | Question | Default | Used for |
 |---|---|---|
-| `project` | | The name, everywhere |
-| `one_line` | | What it is ("`project` is ..."), in `CLAUDE.md` and the agents |
-| `docs_folder` | `doc` | Where the design documents go |
-| `tests_folder` | `tests` | The tests `check` runs |
-| `run_command` | `uv run python -m <project>` | `CLAUDE.md` |
-| `test_command` | `uv run --group test python -m pytest` | `CLAUDE.md` and `check` |
-| `lint_commands` | Ruff and Vulture with `uv run --group lint` | `CLAUDE.md` and `check` (separated by commas) |
-| `config_file` | `config.json` | The single file of settings |
-| `website` | yes | Adds the `docs-writer` agent and the website build |
+| `project` | | The name: folder, distribution and command (lower case, words joined by `-`) |
+| `one_line` | | What it is ("`project` is ..."), in `CLAUDE.md`, the README and the agents: at most 100 characters, no `"` or `\` |
+| `package` | `project` with `_` | The Python import name of the back end (not a Python keyword) |
+| `python_min` | `3.12` | The oldest Python supported (3.11 or later) |
+| `website` | yes | A MkDocs website from `doc/`, and the `docs-writer` agent |
 | `protected_paths` | (none) | Folders Claude may only change with your approval (comma-separated text in their paths): adds the `protect.py` hook |
-| `docs_build` | `uv run --group docs mkdocs build --strict` | Only with a website |
 
 ## What it makes
 
-| File | What it is |
+```
+<project>/
+├── CLAUDE.md                the rules for everything, short; each component and domain has its own
+├── README.md  .gitignore  .pre-commit-config.yaml  .copier-answers.yml  [mkdocs.yml]
+├── pyproject.toml           the uv workspace: components, checking tools and their settings, import rules
+├── uv.lock
+├── backend/                 the web service, API-first
+│   ├── CLAUDE.md            layers, code and test rules
+│   ├── pyproject.toml
+│   ├── src/<package>/
+│   │   ├── core/            settings (config.json and the environment), errors, JSON logs: standard library
+│   │   ├── platform/        db, auth, ai, storage: added with the stack
+│   │   ├── domains/         the business areas, made by the new-domain skill
+│   │   ├── api/             the web app, added with the framework
+│   │   ├── cli.py           admin jobs
+│   │   └── config.json
+│   └── tests/               unit/, integration/, errorhandling/, security/
+├── doc/                     ADRs (layout, guardrails, stack), code guide, domains, specs, glossary,
+│                            quality and risks, ToDo
+└── .claude/
+    ├── settings.json        permissions and hooks
+    ├── agents/              tester, code-reviewer, docs-writer (with a website)
+    ├── hooks/               lint_after_edit.py, protect.py (with protected_paths)
+    └── skills/              check, precommit, new-domain
+```
+
+| Part | What it is |
 |---|---|
-| `CLAUDE.md` | Instructions loaded in every turn: keep it short (about 8,000 characters), rules and pointers only |
-| `<docs>/ADR.md` | Architecture Decision Records in the MADR format, with ADR-2, the guardrails, mapped to the OWASP Agentic risks |
-| `<docs>/ToDo.md` | Planned work: features, changes, setup |
-| `<docs>/specs/template.md` | The spec of a feature before it's built: copy it once per feature |
-| `<docs>/code-guide.md` | The detail of the code, module by module, that `CLAUDE.md` points to |
-| `<docs>/glossary.md` | The words of the domain and of the program (arc42, section 12) |
-| `<docs>/quality-and-risks.md` | Quality goals in order, risks and technical debt (arc42, sections 10 and 11) |
-| `.claude/agents/` | `tester`, `code-reviewer` and, with a website, `docs-writer`, each with its model, effort and local memory |
-| `.claude/skills/check/` | Tests in parallel parts, then the linters, in one short summary |
-| `.claude/skills/precommit/` | Personal data, user folders, secret files and root images in the changes, before a commit |
-| `.pre-commit-config.yaml` | The checks git runs before every commit: gitleaks, the precommit script, the linters |
-| `.claude/settings.json` | Shared permissions (allow read-only, ask for commits, pushes and deletions, deny secrets) and the hooks |
-| `.claude/hooks/` | `protect.py` (with `protected_paths`) and `lint_after_edit.py` (with Ruff among the linters) |
-| `.copier-answers.yml` | The answers, for `copier update` |
+| Layers | `core <- platform <- domains <- api, cli`, and inside a domain `models <- repository <- service <- schemas <- routes`: import-linter fails on an import the wrong way |
+| Tools | Ruff (with the security rules), Vulture, import-linter, Pyright, pytest with coverage, pip-audit, pre-commit, MkDocs: dependency groups of the workspace |
+| `check` | The four types of test in parallel, then Ruff, Vulture, the layers and Pyright, in one short summary |
+| `precommit` | Personal data, user folders, secret files and root images in the changes |
+| `new-domain` | A business area with its `CLAUDE.md`, its five layers, a doc page, a spec to fill and its import contract |
+| Git hook | gitleaks, the precommit script and Ruff on every commit, with pre-commit's own Python (no uv needed) |
+| `.claude/settings.json` | Allow read-only git and the linters; ask for commits, pushes, deletions and edits of the guardrails; deny secrets and skipping the git hook |
+| ADR-1 | The layout, and the planned shape: front end, ML with shared code, platform parts, infrastructure and CI, each added when a project needs it |
+| ADR-2 | The guardrails, mapped to the OWASP Top 10 for Agentic Applications |
 
 `extras/new-skill/` isn't copied: it's the skeleton of a skill (`SKILL.md` and a script) to copy by hand into
 `.claude/skills/<name>/` whenever a procedure repeats.
 
 ## Updates
 
-`copier update`, run in a project made from the template, brings in later changes of the template. It needs the
-template's version tags (`v0.1.0`, `v0.2.0`...): tag every change meant for the projects. It shows the differences
-and asks where a project changed the same lines.
+`copier update --trust`, run in a project made from the template, brings in later changes of the template. It needs
+the template's version tags (`v0.1.0`, `v0.2.0`...): tag every change meant for the projects. The project needs a
+first commit and no uncommitted changes. It shows the differences and asks where a project changed the same lines.
+The setup steps don't run on an update: then run `uv sync` and the `check` skill by hand.
 
-## The rules they carry
+## The rules it carries
 
 - **Decisions:** an accepted ADR is never rewritten; a change is a new ADR that replaces it.
 - **Specs:** a feature that changes behaviour starts with a spec the owner approves before any code.
 - **Procedures are scripts:** anything done the same way twice becomes a skill whose script prints a short summary,
   so agents don't spend tokens retyping commands and reading logs.
 - **Models by kind of work:** the strongest model only where mistakes cost most (review, architecture, security).
-- **Privacy:** no personal data or user folders in what's committed; agent memory stays local.
+- **Privacy:** no personal data or user folders in what's committed; secrets only in the environment; agent memory
+  stays local.
 - **The owner decides:** full checks, commits and pushes only with the owner's yes.
 
-## Changing the templates
+## Changing the template
 
-Keep them free of anything of a single project. When a document, agent or skill of a project made from them gets a
-better structure, bring the template in step, then try it: `uvx copier copy --defaults --data project=demo --data
-"one_line=a demo" . <scratch folder>`, and lint the scripts it made (`check.py.jinja` can only be linted that way).
-Then commit and tag a new version.
+Keep it free of anything of a single project. When a document, agent or skill of a project made from it gets a
+better structure, bring the template in step, then try it with each combination of answers (stage new files first:
+Copier reads the repository):
+
+```bash
+uvx copier copy --trust --vcs-ref HEAD --defaults -d project=demo-app -d "one_line=a demo app" . <scratch folder>
+uvx copier copy --trust --vcs-ref HEAD --defaults -d project=demo2 -d "one_line=a second demo" -d website=false -d "protected_paths=data/" . <another>
+```
+
+The setup steps end with `check`, which must pass. Then commit and tag a new version.
 
 The folder `{{ '.claude' }}` has that name on purpose: as `.claude`, Claude Code would load its agents and skills
-when working in this repository, or in a project that includes it. Copier writes it as `.claude`.
+when working in this repository. Copier writes it as `.claude`.

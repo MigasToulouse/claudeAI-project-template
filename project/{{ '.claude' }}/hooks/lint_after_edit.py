@@ -11,9 +11,8 @@ import subprocess
 import sys
 
 PROJECT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-CHECKED = re.compile(r"^(?!\.venv/).*\.py$")
-{%- for command in lint_commands.split(",") if "ruff" in command %}{% if loop.first %}
-RUFF = {{ command.split() | tojson }}{% endif %}{% endfor %}
+CHECKED = re.compile(r"^(backend|\.claude/(skills|hooks))/.*\.py$")
+RUFF = ["uv", "run", "--quiet", "ruff", "check"]
 LINES = 15                      # at most, so a broken file doesn't flood the conversation
 
 

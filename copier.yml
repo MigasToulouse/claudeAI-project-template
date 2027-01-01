@@ -1,48 +1,47 @@
-# Copier template (https://copier.readthedocs.io): uvx copier copy <this folder> <new project folder>
+# Copier template (https://copier.readthedocs.io):
+#   uvx copier copy --trust gh:MigasToulouse/claudeAI-project-template <new project folder>
 # {{ name }} in the files is filled from these answers; [[...]] is left for you to write by hand.
+# --trust lets the setup steps (_tasks) run: they install the checking tools and the git hook, then run check.
 _subdirectory: project
 _templates_suffix: .jinja
+_min_copier_version: "9.5"
 
 project:
   type: str
-  help: Name of the project (folder or package)
+  help: Name of the project, lower case, words joined by - (the folder and the distribution)
+  validator: "{% if not (project | regex_search('^[a-z][a-z0-9-]{0,38}[a-z0-9]$')) %}lower case letters, digits and -, at most 40{% endif %}"
 one_line:
   type: str
-  help: What it is, in one line, starting in lower case (it follows "X is ...")
-docs_folder:
+  help: What it is, in one line, starting in lower case (it follows "X is ..."), at most 100 characters
+  validator: '{% if one_line | length > 100 or one_line.find(''"'') >= 0 or one_line.find("\\") >= 0 or not one_line.strip() %}at most 100 characters, without double quotes or backslashes{% endif %}'
+package:
   type: str
-  default: doc
-  help: Folder of the design documents (ADRs, specs, code guide)
-tests_folder:
+  default: "{{ project | replace('-', '_') }}"
+  help: The Python import name of the back end
+  validator: "{% if not (package | regex_search('^[a-z_][a-z0-9_]{0,39}$')) or package in ['and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield'] %}lower case letters, digits and _, at most 40, not a Python keyword{% endif %}"
+python_min:
   type: str
-  default: tests
-  help: Folder of the tests
-run_command:
-  type: str
-  default: uv run python -m {{ project }}
-  help: Command that runs the program
-test_command:
-  type: str
-  default: uv run --group test python -m pytest
-  help: Command that runs the tests (pytest)
-lint_commands:
-  type: str
-  default: uv run --group lint ruff check, uv run --group lint vulture
-  help: Commands of the linters, separated by commas
-config_file:
-  type: str
-  default: config.json
-  help: The single file that holds every setting
+  default: "3.12"
+  help: The oldest Python version supported (3.11 or later; 3.10 reached its end of life in 2026)
+  validator: "{% if not (python_min | regex_search('^3\\.(1[1-9])$')) %}3.11 or later, as 3.x{% endif %}"
 website:
   type: bool
   default: true
-  help: Does the project have a documentation website? (adds the docs-writer agent)
-docs_build:
-  type: str
-  default: uv run --group docs mkdocs build --strict
-  when: "{{ website }}"
-  help: Command that builds the website, failing on any warning
+  help: Does the project have a documentation website? (MkDocs, and the docs-writer agent)
 protected_paths:
   type: str
   default: ""
   help: Folders Claude may only change with your approval, as text in their paths, separated by commas (e.g. data/, _private). Empty = none
+
+# Only when the project is made, not on copier update (Copier runs the tasks in its own temporary copies then, and
+# the project's changes aren't back yet: after an update, run uv sync and check by hand). Lists, not strings: no
+# shell, the same on Windows and Linux. If one fails, Copier deletes the new folder: --skip-tasks to keep the files
+_tasks:
+  - command: [git, init, --quiet]
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: [uv, sync, --quiet]
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: [uv, run, --quiet, pre-commit, install]
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: [uv, run, python, .claude/skills/check/check.py]
+    when: "{{ _copier_operation == 'copy' }}"

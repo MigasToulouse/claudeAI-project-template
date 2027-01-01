@@ -1,0 +1,68 @@
+# The uv workspace (ADR-1): each component is a member with its own pyproject.toml; the tools, their settings and
+# one uv.lock are here, shared. uv sync --all-groups installs everything into .venv
+[project]
+name = "{{ project }}-workspace"
+version = "0.1.0"
+description = "{{ project }} is {{ one_line }} (the workspace: components and tools)"
+requires-python = ">={{ python_min }}"
+dependencies = ["{{ project }}"]
+
+[tool.uv]
+package = false                  # the workspace itself is never built or published
+default-groups = "all"           # uv sync and uv run install the tools too
+
+[tool.uv.workspace]
+members = ["backend"]            # the components to come (frontend, ml, shared): ADR-1
+
+[tool.uv.sources]
+{{ project }} = { workspace = true }
+
+[dependency-groups]
+lint = ["ruff>=0.17,<0.18", "vulture>=2.17,<3", "import-linter>=2.18,<3",    # style, security, dead code, layers
+        "pre-commit>=4.7,<5"]                  # installs the git hook, pointing at .venv
+types = ["pyright>=1.1.414,<1.2"]
+test = ["pytest>=9.2,<10", "pytest-cov>=7.1,<8"]              # uv run pytest --cov: the coverage
+audit = ["pip-audit>=2.10,<3"]                  # packages with known problems: by hand and in CI (needs internet)
+{%- if website %}
+docs = ["mkdocs-material>=9.8,<10"]
+{%- endif %}
+
+[tool.ruff]
+line-length = 120
+target-version = "py{{ python_min | replace('.', '') }}"
+src = ["backend/src", "backend/tests"]          # first-party imports, for the import order
+include = ["backend/**/*.py", ".claude/skills/**/*.py", ".claude/hooks/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "S", "ANN", "FA", "I"]   # S: the security rules (Bandit's)
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**/*.py" = ["S101", "ANN"]       # tests assert, and need no type hints
+".claude/**/*.py" = ["S603", "S607"]             # the skills and hooks start fixed programs: that's their job
+
+[tool.vulture]
+paths = ["backend/src", "backend/tests"]
+min_confidence = 60
+ignore_names = ["format"]                       # logging.Formatter.format, called by logging
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "--import-mode=importlib -p no:cacheprovider"   # test files may share a name in different folders
+
+[tool.coverage.run]
+source = ["backend/src"]
+
+[tool.pyright]
+include = ["backend/src"]
+pythonVersion = "{{ python_min }}"
+typeCheckingMode = "basic"
+
+# The layers (ADR-1): a module may import only the layers below it. lint-imports checks it; the new-domain skill
+# adds one contract per domain, for the layers inside it
+[tool.importlinter]
+root_package = "{{ package }}"
+
+[[tool.importlinter.contracts]]
+name = "Layers of the back end"
+type = "layers"
+layers = ["{{ package }}.api | {{ package }}.cli", "{{ package }}.domains", "{{ package }}.platform", "{{ package }}.core"]

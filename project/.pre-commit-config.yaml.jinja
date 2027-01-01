@@ -1,5 +1,7 @@
-# The checks git runs before every commit, made by anyone (the guardrails ADR). Install once per clone:
-# uvx pre-commit install. By hand: uvx pre-commit run --all-files
+# The checks git runs before every commit, made by anyone (ADR-2). Installed when the project is made; after a new
+# clone: uv run pre-commit install. By hand: uv run pre-commit run --all-files
+# They run with pre-commit's own Python, so a commit doesn't need uv. The layers, types and dead code are checked by
+# the check skill and CI, which have the project installed
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
@@ -10,15 +12,14 @@ repos:
       - id: precommit
         name: personal data, user folders, secret files and root images
         entry: python .claude/skills/precommit/precommit.py --staged    # standard library only
-        language: python             # pre-commit's own Python, so a commit doesn't need uv
+        language: python
         pass_filenames: false
         always_run: true
         verbose: true
-{%- for command in lint_commands.split(",") if command.strip() %}
-      - id: lint-{{ loop.index }}
-        name: {{ command.strip() }}
-        entry: {{ command.strip() }}     # the files the tool's own settings include, not those given
-        language: system
+      - id: ruff
+        name: ruff (the project's range)
+        entry: ruff check            # the files pyproject.toml includes, not those given
+        language: python
+        additional_dependencies: ["ruff>=0.17,<0.18"]    # the same as the lint group of pyproject.toml (a test checks)
         types: [python]
         pass_filenames: false
-{%- endfor %}

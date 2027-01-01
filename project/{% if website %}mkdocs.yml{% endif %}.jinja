@@ -1,0 +1,13 @@
+# The documentation website, from doc/: uv run mkdocs build --strict (fails on any warning). Output in site/
+site_name: {{ project }}
+site_description: "{{ one_line }}"
+docs_dir: doc
+site_dir: site
+strict: true
+theme:
+  name: material
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true

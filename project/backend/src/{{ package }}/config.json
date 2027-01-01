@@ -1,0 +1,6 @@
+{
+  "_comment": "Fixed values: limits, names, paths, model IDs. No secrets (those are environment variables). Read only through core/settings.py",
+  "log": {
+    "level": "INFO"
+  }
+}

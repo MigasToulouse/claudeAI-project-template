@@ -1,0 +1,16 @@
+# {{ project }}
+
+{{ project }} is {{ one_line }}.
+
+## Develop
+
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
+
+```bash
+uv sync                                       # the project and the checking tools, into .venv
+uv run pre-commit install                     # the checks git runs on every commit (once per clone)
+uv run python .claude/skills/check/check.py   # tests, Ruff, Vulture, the layers and Pyright
+uv run {{ project }} --help
+```
+
+The design documents are in [`doc/`](doc/README.md); the rules for people and AI agents in `CLAUDE.md`.

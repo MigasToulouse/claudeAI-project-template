@@ -18,7 +18,8 @@ READ_ONLY = re.compile(r"^\s*(ls|dir|cat|head|tail|grep|rg|find|wc|sort|stat|fil
 CD = re.compile(r"^\s*cd\s+[^;&|]+&&")
 # what makes a command more than reading: more commands, writing a file, running one inside, or options that
 # delete, write or run (find -exec/-execdir/-ok/-delete/-fprint/-fls, sort -o, rg --pre, --output)
-UNSAFE = re.compile(r"[;&>`\n()]|\$\(|<\(|\s-(exec|execdir|ok|okdir|delete|fprint\w*|fls|o)\b|\s--(pre|output)\b")
+UNSAFE = re.compile(r"[;&>`\n\r(){}]|\$\(|<\(|\s-(exec|execdir|ok|okdir|delete|fprint\w*|fls)\b|\s--(pre|output)\b"
+                    r"|\bsort\b[^|]*\s-[a-zA-Z]*o")
 # the text of a heredoc with a quoted end word that only writes a file is data, not commands
 FILE_HEREDOC = re.compile(r"(\bcat\s*>>?\s*\S+\s*<<-?\s*(['\"])(\w+)\2)\n(?:.*?\n)??\3[ \t]*(?=\n|$)", re.S)
 

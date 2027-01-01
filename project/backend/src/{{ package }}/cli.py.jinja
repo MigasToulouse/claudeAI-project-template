@@ -1,0 +1,19 @@
+"""The command line, for admin jobs (the users reach the app through the API). It reads the arguments and calls
+one job, nothing else: the work is in the domains."""
+from __future__ import annotations
+
+import argparse
+
+from {{ package }} import __version__
+
+DESCRIPTION = (
+    "{{ one_line }}"
+)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="{{ project }}", description=DESCRIPTION)
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.parse_args(argv)
+    parser.print_help()
+    return 0

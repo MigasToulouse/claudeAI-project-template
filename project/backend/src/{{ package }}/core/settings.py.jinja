@@ -1,0 +1,23 @@
+"""The only reader of the settings: config.json for the fixed values, the environment for what changes from one
+place to another (local, staging, production) and for secrets, which never go in a file of the project."""
+from __future__ import annotations
+
+import json
+import os
+from importlib import resources
+from typing import Any
+
+from {{ package }}.core.errors import SettingMissing
+
+_FILE = resources.files("{{ package }}").joinpath("config.json")
+CONFIG: dict[str, Any] = json.loads(_FILE.read_text(encoding="utf-8"))
+
+LOG_LEVEL: str = CONFIG["log"]["level"]
+
+
+def env(name: str, default: str | None = None) -> str:
+    """The value of an environment variable; without one and without a default, SettingMissing naming it."""
+    value = os.environ.get(name, default)
+    if value is None:
+        raise SettingMissing(name)
+    return value

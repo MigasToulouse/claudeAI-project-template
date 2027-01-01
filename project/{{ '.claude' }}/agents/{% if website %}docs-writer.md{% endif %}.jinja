@@ -25,7 +25,7 @@ document), then the change: `git diff` and `git status`, unless the request name
 1. Find every document the change affects (search for the names of the functions, files, messages and options
    changed) and update it, with the same wording as the program's messages.
 2. Diagrams live in the document they explain: update them with the logic.
-3. Rebuild the website with its strict build ({{ docs_build }}): it must end with no warnings.
+3. Rebuild the website with its strict build (`uv run mkdocs build --strict`): it must end with no warnings.
 4. Example images: say which ones need making again, and make them only when the request says so.
 
 ## Rules
